@@ -1,6 +1,7 @@
 import { Component, Inject, Injectable } from '@angular/core'
 import { ConfigService } from 'tabby-core'
 import { SettingsTabProvider } from 'tabby-settings'
+import { CertMonitorService } from './monitor.service'
 
 // Saves on blur, so that a half-typed identity doesn't trigger the prompt
 @Component({
@@ -28,6 +29,9 @@ import { SettingsTabProvider } from 'tabby-settings'
                 (ngModelChange)="config.save()"
             >
         </div>
+        <button class="btn btn-secondary mt-3" *ngIf="config.store.stepSSH.identity" (click)="monitor.test()">
+            Test sign-in
+        </button>
     `,
 })
 export class StepSSHSettingsTabComponent {
@@ -62,7 +66,10 @@ export class StepSSHSettingsTabComponent {
         },
     ]
 
-    constructor (@Inject(ConfigService) public config: ConfigService) { }
+    constructor (
+        @Inject(ConfigService) public config: ConfigService,
+        @Inject(CertMonitorService) public monitor: CertMonitorService,
+    ) { }
 }
 
 @Injectable()

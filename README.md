@@ -50,6 +50,9 @@ Only macOS has been tested so far.
 
 Open **Settings > Step SSH** and fill in your identity and provisioner. Nothing is checked until the identity is set.
 
+**Test sign-in** at the bottom of the page does a real login with these settings, even if you already have a valid
+certificate, and checks that a new one reaches your agent.
+
 | Setting | `config.yaml` key | |
 | --- | --- | --- |
 | Identity | `identity` | The name you pass to `step ssh login`. A certificate counts if this is its key ID, one of its principals, or its comment in the agent |

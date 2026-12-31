@@ -12,6 +12,7 @@ const PROMPT_CHECK_INTERVAL = 3000
 export class CertMonitorService {
     private modal: NgbModalRef|null = null
     private skippedUntil = 0
+    private testing = false
     private checking = false
     private timer?: ReturnType<typeof setTimeout>
 
@@ -39,6 +40,18 @@ export class CertMonitorService {
         })
     }
 
+    /** Runs a real login, even if there's a valid cert */
+    async test (): Promise<void> {
+        if (this.modal || this.testing) {
+            return // already prompting, which does the same
+        }
+        this.testing = true
+        const modal = this.ngbModal.open(LoginModalComponent, { backdrop: 'static', keyboard: false })
+        modal.componentInstance.test()
+        await modal.result.catch(() => null)
+        this.testing = false
+    }
+
     private async check (): Promise<void> {
         if (this.checking) {
             return
@@ -58,6 +71,9 @@ export class CertMonitorService {
     }
 
     private handle (status: CertStatus): void {
+        if (this.testing) {
+            return
+        }
         if (status.state === 'valid') {
             this.skippedUntil = 0
             this.zone.run(() => this.modal?.close(true))

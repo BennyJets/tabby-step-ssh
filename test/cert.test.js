@@ -4,7 +4,9 @@ const { execFileSync } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
-const { parseCerts, findValidCert } = require('../dist/cert')
+const { parseCerts, findValidCerts } = require('../dist/cert')
+
+const findValidCert = (certs, identity) => findValidCerts(certs, identity)[0]
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'step-ssh-'))
 process.on('exit', () => fs.rmSync(dir, { recursive: true }))
@@ -48,6 +50,12 @@ test('accepts certs that never expire', () => {
 
 test('finds a valid cert after an expired one', () => {
     assert.ok(findValidCert(parseCerts(cert('ed25519', '-2h:-1h') + cert('ed25519', '-1m:+1h')), 'alice'))
+})
+
+test('tells apart certs with the same contents', () => {
+    const certs = parseCerts(cert('ed25519', '-1m:+1h') + cert('ed25519', '-1m:+1h'))
+    assert.equal(findValidCerts(certs, 'alice').length, 2)
+    assert.notEqual(certs[0].blob, certs[1].blob)
 })
 
 test('ignores host certs, plain keys and garbage', () => {

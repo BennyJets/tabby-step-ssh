@@ -1,4 +1,6 @@
 export interface SSHCert {
+    /** Base64 contents, unique for every issued cert */
+    blob: string
     keyId: string
     principals: string[]
     comment: string
@@ -74,6 +76,7 @@ function parseLine (line: string): SSHCert|null {
         const validAfter = Number(r.u64())
         const before = r.u64()
         return {
+            blob,
             keyId,
             principals,
             comment: comment.join(' '),
@@ -91,8 +94,8 @@ export function parseCerts (output: string): SSHCert[] {
 }
 
 /** `step` labels the agent key with the identity, so match on that as well as the cert contents */
-export function findValidCert (certs: SSHCert[], identity: string, now = Date.now() / 1000): SSHCert|undefined {
-    return certs.find(c =>
+export function findValidCerts (certs: SSHCert[], identity: string, now = Date.now() / 1000): SSHCert[] {
+    return certs.filter(c =>
         (c.comment === identity || c.keyId === identity || c.principals.includes(identity)) &&
         c.validAfter <= now && now < c.validBefore,
     )

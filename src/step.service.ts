@@ -5,10 +5,10 @@ import * as path from 'path'
 import { Inject, Injectable } from '@angular/core'
 import { ConfigService } from 'tabby-core'
 import { loginArgs } from './args'
-import { findValidCert, parseCerts } from './cert'
+import { findValidCerts, parseCerts, SSHCert } from './cert'
 import { StepSSHOptions } from './config'
 
-export type CertStatus = { state: 'valid' } | { state: 'missing' } | { state: 'error', message: string }
+export type CertStatus = { state: 'valid', certs: SSHCert[] } | { state: 'missing' } | { state: 'error', message: string }
 
 export interface LoginProcess {
     /** Resolves with an error message, or null if step exited cleanly */
@@ -40,16 +40,17 @@ export class StepService {
                     resolve({ state: 'error', message: stderr.trim() || error.message })
                     return
                 }
-                const cert = findValidCert(parseCerts(stdout), this.options.identity.trim())
-                resolve({ state: cert ? 'valid' : 'missing' })
+                const certs = findValidCerts(parseCerts(stdout), this.options.identity.trim())
+                resolve(certs.length ? { state: 'valid', certs } : { state: 'missing' })
             })
         })
     }
 
-    login (onOutput: (text: string) => void): LoginProcess {
+    /** @param force Get a new cert even if there's a valid one already */
+    login (force: boolean, onOutput: (text: string) => void): LoginProcess {
         let child: ChildProcess|undefined
         const result = new Promise<string|null>(resolve => {
-            child = spawn(this.findStep(), loginArgs(this.options), {
+            child = spawn(this.findStep(), [...loginArgs(this.options), ...force ? ['--force'] : []], {
                 env: this.env(),
                 stdio: ['ignore', 'pipe', 'pipe'],
                 windowsHide: true,
